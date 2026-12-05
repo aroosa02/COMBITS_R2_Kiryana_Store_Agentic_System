@@ -56,6 +56,11 @@ function CustomerChatInner() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [textInput, setTextInput] = useState("");
+  const [waStatus, setWaStatus] = useState<{
+    meta_configured: boolean;
+    twilio_configured: boolean;
+    bot_number?: string | null;
+  } | null>(null);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -71,26 +76,6 @@ function CustomerChatInner() {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3200);
   };
-
-  // Load known customers for quick switcher (from backend only)
-  useEffect(() => {
-    kiryanaApi
-      .getCustomers()
-      .then((list) => {
-        setCustomers(list);
-        const qp = searchParams.get("phone");
-        if (qp) {
-          setPhoneInput(qp);
-        } else if (list.length > 0 && !phoneInput) {
-          setPhoneInput(list[0].phone);
-        }
-      })
-      .catch(() => {
-        const qp = searchParams.get("phone");
-        if (qp) setPhoneInput(qp);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const loadHistory = useCallback(async (phone: string) => {
     setLoadingHistory(true);
@@ -172,6 +157,33 @@ function CustomerChatInner() {
       setValidatingPhone(false);
     }
   };
+
+  // Load known customers and auto-load phone from URL query param
+  useEffect(() => {
+    const qp = searchParams.get("phone");
+    kiryanaApi
+      .getWhatsAppStatus()
+      .then((st) => setWaStatus(st))
+      .catch(() => undefined);
+    kiryanaApi
+      .getCustomers()
+      .then((list) => {
+        setCustomers(list);
+        if (qp) {
+          setPhoneInput(qp);
+          void handleSelectOrValidatePhone(qp);
+        } else if (list.length > 0 && !phoneInput) {
+          setPhoneInput(list[0].phone);
+        }
+      })
+      .catch(() => {
+        if (qp) {
+          setPhoneInput(qp);
+          void handleSelectOrValidatePhone(qp);
+        }
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     endOfChatRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -453,12 +465,21 @@ function CustomerChatInner() {
                   textInput.trim() ||
                   (activeOrder?.whatsapp_confirmation) ||
                   "*My Kiryana List*\n1. 2 kg Sugar\n2. 1.5 dozen Eggs";
-                const link = whatsappLink(phoneInput, msg);
+                const targetNumber = waStatus?.bot_number || phoneInput;
+                const link = whatsappLink(targetNumber, msg);
                 if (!link) {
                   setPhoneError(
                     t("Enter a valid 11-digit mobile number (e.g. 03005550192) to open wa.me.", "درست 11 ہندسوں کا موبائل نمبر درج کریں۔")
                   );
                   return;
+                }
+                if (!waStatus?.meta_configured && !waStatus?.twilio_configured) {
+                  showToast(
+                    t(
+                      "Opening wa.me! To make Real WhatsApp auto-reply, set WHATSAPP_ACCESS_TOKEN & WHATSAPP_PHONE_NUMBER_ID in .env and point webhook to /api/webhooks/whatsapp.",
+                      "wa.me کھل رہا ہے! اصلی واٹس ایپ پر آٹو رپلائی کے لیے .env میں WhatsApp Cloud API سیٹ کریں۔"
+                    )
+                  );
                 }
                 window.open(link, "_blank", "noopener");
               }}
@@ -491,39 +512,7 @@ function CustomerChatInner() {
           gap: 14,
         }}
       >
-        {/* Compact Hero Banner */}
-        <Card
-          tone="butter"
-          style={{
-            padding: 14,
-            display: "grid",
-            gridTemplateColumns: "1fr auto",
-            alignItems: "center",
-            gap: 14,
-          }}
-        >
-          <div>
-            <div style={{ fontWeight: 800, fontSize: "0.82rem", color: "var(--k-butter-fg)" }}>
-              {t("FAST & EASY GROCERY ORDERS", "تیز اور آسان کریانہ آرڈر")}
-            </div>
-            <div className="k-display" style={{ fontSize: "1.15rem", marginTop: 2 }}>
-              {t(
-                "Order in Urdu, Roman Urdu, or English — we confirm every rupee first.",
-                "اردو، رومن اردو یا انگریزی میں آرڈر کریں — ہر قیمت کی پہلے تصدیق کی جاتی ہے۔"
-              )}
-            </div>
-          </div>
-          <img
-            src="/images/kiryana/hero-banner.jpg"
-            alt=""
-            className="k-animate-float"
-            width={132}
-            height={74}
-            style={{ borderRadius: 14, objectFit: "cover", border: "1.5px solid #F0D88A" }}
-          />
-        </Card>
-
-        {/* 11-digit WhatsApp Number Picker & Validator */}
+        {/* Phone Picker & 11-digit WhatsApp Validator */}
         <Card style={{ padding: 14 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
             <label style={{ flex: "1 1 220px", fontSize: "0.86rem", fontWeight: 700 }}>

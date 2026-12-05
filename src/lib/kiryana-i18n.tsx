@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { FloatingHelpBot } from "@/components/kiryana/FloatingHelpBot";
 
 export type Lang = "en" | "ur";
 
@@ -71,6 +72,7 @@ export function KiryanaProvider({ children }: { children: React.ReactNode }) {
         data-large-text={largeText ? "true" : "false"}
       >
         {children}
+        <FloatingHelpBot />
       </div>
     </KiryanaContext.Provider>
   );

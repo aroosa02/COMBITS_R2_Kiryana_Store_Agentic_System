@@ -152,11 +152,8 @@ export default function OwnerOrdersBoardPage() {
 
   return (
     <OwnerShell
-      title={t("Live Orders Board & Editor", "لائیو آرڈرز بورڈ اور ترمیم")}
-      subtitle={t(
-        "Uncongested status tabs with direct admin order editing and 1-tap packing.",
-        "آرڈرز کی حالت بدلیں یا براہِ راست مقدار اور تاریخ میں ترمیم کریں۔"
-      )}
+      title={t("Orders", "آرڈرز")}
+      subtitle={t("Tap Pack, Deliver, or Edit.", "پیک، پہنچا دیا یا ترمیم دبائیں۔")}
       searchValue={search}
       onSearchChange={setSearch}
     >

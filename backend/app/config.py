@@ -39,6 +39,14 @@ class Settings:
     data_dir: Path
     var_dir: Path
     tz: ZoneInfo
+    whatsapp_verify_token: str = "kiryana-verify-token"
+    whatsapp_access_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_bot_number: str = ""
+    whatsapp_graph_version: str = "v21.0"
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = ""
 
     @property
     def db_path(self) -> Path:
@@ -75,4 +83,12 @@ def get_settings() -> Settings:
         data_dir=data_dir,
         var_dir=var_dir,
         tz=ZoneInfo(os.environ.get("APP_TZ", "Asia/Karachi")),
+        whatsapp_verify_token=os.environ.get("WHATSAPP_VERIFY_TOKEN", "kiryana-verify-token"),
+        whatsapp_access_token=os.environ.get("WHATSAPP_ACCESS_TOKEN", ""),
+        whatsapp_phone_number_id=os.environ.get("WHATSAPP_PHONE_NUMBER_ID", ""),
+        whatsapp_bot_number=os.environ.get("WHATSAPP_BOT_NUMBER", ""),
+        whatsapp_graph_version=os.environ.get("WHATSAPP_GRAPH_VERSION", "v21.0"),
+        twilio_account_sid=os.environ.get("TWILIO_ACCOUNT_SID", ""),
+        twilio_auth_token=os.environ.get("TWILIO_AUTH_TOKEN", ""),
+        twilio_whatsapp_from=os.environ.get("TWILIO_WHATSAPP_FROM", ""),
     )

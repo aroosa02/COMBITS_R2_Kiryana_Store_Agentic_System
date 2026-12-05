@@ -82,11 +82,8 @@ export default function OwnerDecisionsPage() {
 
   return (
     <OwnerShell
-      title={t("Needs Your Decision", "آپ کی منظوری درکار ہے")}
-      subtitle={t(
-        "Approve high-value credit, packed order edits, or teach the bot from corrections.",
-        "بڑا ادھار، پیک آرڈر میں تبدیلی منظور کریں یا بوٹ کو درستگی سکھائیں۔"
-      )}
+      title={t("Needs Your OK", "آپ کی منظوری")}
+      subtitle={t("Tap Approve, Fix, or Reject.", "منظور، درست یا مسترد دبائیں۔")}
       pendingCount={decisions.length}
     >
       <ErrorBanner message={errorMsg} onRetry={() => loadDecisions(false)} />

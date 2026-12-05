@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -50,6 +50,16 @@ from .services.seed_import import (
     import_history_rows,
     parse_rows_from_bytes,
     seed_from_data_dir,
+)
+from .services.whatsapp_cloud import (
+    build_twiml_response,
+    download_meta_media,
+    download_twilio_media,
+    is_meta_configured,
+    is_twilio_configured,
+    normalize_wa_to_intl,
+    send_meta_whatsapp_reply,
+    send_meta_whatsapp_text,
 )
 
 settings = get_settings()
@@ -370,7 +380,7 @@ def list_decisions(status: str = "pending", db: Session = Depends(get_db)):
 
 
 @app.post("/decisions/{decision_id}/resolve")
-def resolve_decision(decision_id: int, body: DecisionResolveIn, db: Session = Depends(get_db)):
+async def resolve_decision(decision_id: int, body: DecisionResolveIn, db: Session = Depends(get_db)):
     dec = db.get(Decision, decision_id)
     if not dec:
         raise HTTPException(status_code=404, detail="Decision not found.")
@@ -510,6 +520,21 @@ def resolve_decision(decision_id: int, body: DecisionResolveIn, db: Session = De
     dec.resolution_json = json.dumps(body.model_dump())
     db.commit()
 
+    if is_meta_configured(settings):
+        cust = db.get(Customer, dec.customer_id) if dec.customer_id else None
+        if cust:
+            push_text = None
+            if body.action == "approve" and ord_obj:
+                push_text = ord_obj.whatsapp_confirmation or f"Order #{ord_obj.id} has been approved by Kiryana Dost!"
+            elif body.action == "correct" and ord_obj:
+                push_text = ord_obj.whatsapp_confirmation or f"Order #{ord_obj.id} updated by owner."
+            elif body.action == "reply" and body.text:
+                push_text = body.text
+            elif body.action == "reject" and ord_obj:
+                push_text = f"Order #{ord_obj.id} could not be approved. Please call or message the shop."
+            if push_text:
+                await send_meta_whatsapp_text(settings, cust.phone, push_text)
+
     return {
         "decision": {"id": dec.id, "status": dec.status, "type": dec.type, "reason": dec.reason, "created_at": dec.created_at.isoformat()},
         "order": serialize_order(db, ord_obj) if ord_obj else None,
@@ -535,7 +560,7 @@ def get_order(order_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/orders/{order_id}/status")
-def update_order_status(order_id: int, body: StatusUpdateIn, db: Session = Depends(get_db)):
+async def update_order_status(order_id: int, body: StatusUpdateIn, db: Session = Depends(get_db)):
     ord_obj = db.get(Order, order_id)
     if not ord_obj:
         raise HTTPException(status_code=404, detail="Order not found.")
@@ -551,6 +576,16 @@ def update_order_status(order_id: int, body: StatusUpdateIn, db: Session = Depen
         )
     ord_obj.status = body.status
     db.commit()
+
+    if is_meta_configured(settings) and ord_obj.customer:
+        status_note = {
+            "packed": f"Order #{ord_obj.id} is packed and getting ready for delivery! Total: Rs {paisa_to_rs_num(ord_obj.total_paisa)}.",
+            "delivered": f"Order #{ord_obj.id} has been delivered. Thank you for shopping with Kiryana Dost!",
+            "cancelled": f"Order #{ord_obj.id} was cancelled.",
+        }.get(body.status)
+        if status_note:
+            await send_meta_whatsapp_text(settings, ord_obj.customer.phone, status_note)
+
     return serialize_order(db, ord_obj)
 
 
@@ -867,3 +902,202 @@ def admin_reset(body: ResetIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail='Confirm must equal "RESET".')
     seed_from_data_dir(db, settings.data_dir, force_reset=True)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Real WhatsApp Interactive Bot Webhooks (Meta Cloud API + Twilio Sandbox)
+# ---------------------------------------------------------------------------
+
+
+@app.get("/webhooks/whatsapp/status")
+def whatsapp_webhook_status():
+    return {
+        "meta_configured": is_meta_configured(settings),
+        "twilio_configured": is_twilio_configured(settings),
+        "bot_number": normalize_wa_to_intl(settings.whatsapp_bot_number) if settings.whatsapp_bot_number else None,
+        "verify_token_configured": bool(settings.whatsapp_verify_token),
+        "endpoints": {
+            "meta_webhook": "/api/webhooks/whatsapp",
+            "twilio_webhook": "/api/webhooks/whatsapp/twilio",
+        },
+    }
+
+
+@app.get("/webhooks/whatsapp")
+def verify_meta_whatsapp_webhook(
+    mode: str | None = Query(None, alias="hub.mode"),
+    token: str | None = Query(None, alias="hub.verify_token"),
+    challenge: str | None = Query(None, alias="hub.challenge"),
+):
+    if mode == "subscribe" and token == settings.whatsapp_verify_token and challenge is not None:
+        return PlainTextResponse(content=challenge, status_code=200)
+    raise HTTPException(status_code=403, detail="WhatsApp webhook verify token mismatch.")
+
+
+def _extract_meta_message_text(msg: dict) -> str | None:
+    msg_type = msg.get("type")
+    if msg_type == "text":
+        return (msg.get("text") or {}).get("body")
+    if msg_type == "button":
+        return (msg.get("button") or {}).get("text")
+    if msg_type == "interactive":
+        inter = msg.get("interactive") or {}
+        if inter.get("type") == "button_reply":
+            return (inter.get("button_reply") or {}).get("title")
+        if inter.get("type") == "list_reply":
+            return (inter.get("list_reply") or {}).get("title")
+    return None
+
+
+@app.post("/webhooks/whatsapp")
+async def receive_meta_whatsapp_webhook(
+    request: Request,
+    db: Session = Depends(get_db),
+    model_client: GroqModelClient = Depends(get_model_client),
+):
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON webhook payload.")
+
+    processed: list[dict] = []
+    for entry in payload.get("entry") or []:
+        for change in entry.get("changes") or []:
+            value = change.get("value") or {}
+            for msg in value.get("messages") or []:
+                sender_raw = str(msg.get("from") or "")
+                wa_msg_id = str(msg.get("id") or "")
+                msg_type = str(msg.get("type") or "")
+
+                text_val = _extract_meta_message_text(msg)
+                audio_bytes = None
+                audio_name = None
+                image_bytes = None
+                media_rel_path = None
+
+                if msg_type in {"audio", "voice"}:
+                    media_id = str((msg.get(msg_type) or {}).get("id") or "")
+                    downloaded = await download_meta_media(settings, media_id)
+                    if downloaded:
+                        audio_bytes, mime = downloaded
+                        ext = ".ogg" if "ogg" in mime else ".mp3" if "mpeg" in mime else ".webm"
+                        fname = f"{uuid.uuid4().hex}{ext}"
+                        (settings.uploads_dir / fname).write_bytes(audio_bytes)
+                        audio_name = fname
+                        media_rel_path = fname
+                    else:
+                        text_val = text_val or "Voice note received"
+                elif msg_type == "image":
+                    img_obj = msg.get("image") or {}
+                    media_id = str(img_obj.get("id") or "")
+                    caption = img_obj.get("caption")
+                    downloaded = await download_meta_media(settings, media_id)
+                    if downloaded:
+                        image_bytes, mime = downloaded
+                        ext = ".png" if "png" in mime else ".jpg"
+                        fname = f"{uuid.uuid4().hex}{ext}"
+                        (settings.uploads_dir / fname).write_bytes(image_bytes)
+                        media_rel_path = fname
+                        if caption and not text_val:
+                            text_val = caption
+                    else:
+                        text_val = caption or text_val or "Image received"
+
+                if not sender_raw or (not text_val and audio_bytes is None and image_bytes is None):
+                    continue
+
+                try:
+                    result = await handle_inbound_message(
+                        db=db,
+                        settings=settings,
+                        model_client=model_client,
+                        raw_phone=sender_raw,
+                        text=text_val,
+                        audio_bytes=audio_bytes,
+                        audio_filename=audio_name,
+                        image_bytes=image_bytes,
+                        media_rel_url=media_rel_path,
+                        client_id=wa_msg_id or None,
+                    )
+                    send_results = []
+                    for rep in result.get("replies") or []:
+                        send_res = await send_meta_whatsapp_reply(settings, sender_raw, rep)
+                        send_results.append(send_res)
+                    processed.append(
+                        {
+                            "from": sender_raw,
+                            "message_id": result.get("message_id"),
+                            "replies": result.get("replies"),
+                            "delivery": send_results,
+                        }
+                    )
+                except ValueError as ve:
+                    err_txt = str(ve).split("::", 1)[-1]
+                    await send_meta_whatsapp_text(settings, sender_raw, err_txt)
+                    processed.append({"from": sender_raw, "error": err_txt})
+
+    return {"ok": True, "processed_count": len(processed), "processed": processed}
+
+
+@app.post("/webhooks/whatsapp/twilio")
+async def receive_twilio_whatsapp_webhook(
+    request: Request,
+    db: Session = Depends(get_db),
+    model_client: GroqModelClient = Depends(get_model_client),
+):
+    form = await request.form()
+    sender_raw = str(form.get("From") or "").replace("whatsapp:", "").strip()
+    body_text = str(form.get("Body") or "").strip()
+    msg_sid = str(form.get("MessageSid") or "") or None
+    try:
+        num_media = int(str(form.get("NumMedia") or "0"))
+    except ValueError:
+        num_media = 0
+
+    audio_bytes = None
+    audio_name = None
+    image_bytes = None
+    media_rel_path = None
+
+    if num_media > 0:
+        media_url = str(form.get("MediaUrl0") or "")
+        media_mime = str(form.get("MediaContentType0") or "").lower()
+        dl = await download_twilio_media(settings, media_url)
+        if dl:
+            if media_mime.startswith("audio/") or "ogg" in media_mime:
+                audio_bytes = dl
+                ext = ".ogg" if "ogg" in media_mime else ".mp3"
+                fname = f"{uuid.uuid4().hex}{ext}"
+                (settings.uploads_dir / fname).write_bytes(dl)
+                audio_name = fname
+                media_rel_path = fname
+            elif media_mime.startswith("image/"):
+                image_bytes = dl
+                ext = ".png" if "png" in media_mime else ".jpg"
+                fname = f"{uuid.uuid4().hex}{ext}"
+                (settings.uploads_dir / fname).write_bytes(dl)
+                media_rel_path = fname
+
+    if not sender_raw:
+        twiml = build_twiml_response([{"text": "Sender phone missing.", "options": []}])
+        return Response(content=twiml, media_type="application/xml")
+
+    try:
+        result = await handle_inbound_message(
+            db=db,
+            settings=settings,
+            model_client=model_client,
+            raw_phone=sender_raw,
+            text=body_text or None,
+            audio_bytes=audio_bytes,
+            audio_filename=audio_name,
+            image_bytes=image_bytes,
+            media_rel_url=media_rel_path,
+            client_id=msg_sid,
+        )
+        twiml = build_twiml_response(result.get("replies") or [])
+    except ValueError as ve:
+        err_txt = str(ve).split("::", 1)[-1]
+        twiml = build_twiml_response([{"text": err_txt, "options": []}])
+
+    return Response(content=twiml, media_type="application/xml")

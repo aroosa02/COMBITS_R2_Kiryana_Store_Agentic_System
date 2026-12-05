@@ -2,19 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  ArrowRight,
   Camera,
   CheckCircle2,
-  FileText,
-  Languages,
   LogIn,
   MessageCircle,
   Mic,
-  ShieldCheck,
-  ShoppingBag,
+  Search,
+  ShoppingCart,
   Sparkles,
-  Store,
 } from "lucide-react";
 import { formatRs, useKiryana } from "@/lib/kiryana-i18n";
 import { kiryanaApi, type ProductItem } from "@/lib/kiryana-api";
@@ -23,31 +21,29 @@ import { PageGlide, TapSpring } from "@/components/kiryana/MotionPrimitives";
 
 function getProductVisual(p: ProductItem, idx: number) {
   const name = `${p.sku} ${p.name}`.toLowerCase();
-  if (name.includes("rice") || name.includes("chawal")) {
-    return { img: "/images/kiryana/rice-pack.svg", bg: "#FBBF24", tag: "Bestseller" };
-  }
-  if (name.includes("milk") || name.includes("doodh") || name.includes("tarang")) {
-    return { img: "/images/kiryana/milk-pack.svg", bg: "#86EFAC", tag: "Fresh" };
-  }
-  if (name.includes("egg") || name.includes("anday")) {
-    return { img: "/images/kiryana/eggs-carton.svg", bg: "#FCA5A5", tag: "Farm" };
-  }
-  if (name.includes("sugar") || name.includes("cheeni")) {
-    return { img: "/images/kiryana/sugar-jar.svg", bg: "#93C5FD", tag: "Staple" };
-  }
+  if (name.includes("rice") || name.includes("chawal")) return "/images/kiryana/rice-pack.svg";
+  if (name.includes("milk") || name.includes("doodh") || name.includes("tarang"))
+    return "/images/kiryana/milk-pack.svg";
+  if (name.includes("egg") || name.includes("anday")) return "/images/kiryana/eggs-carton.svg";
+  if (name.includes("sugar") || name.includes("cheeni")) return "/images/kiryana/sugar-jar.svg";
   const fallbacks = [
-    { img: "/images/kiryana/rice-pack.svg", bg: "#FBBF24", tag: "Popular" },
-    { img: "/images/kiryana/milk-pack.svg", bg: "#86EFAC", tag: "Fresh" },
-    { img: "/images/kiryana/eggs-carton.svg", bg: "#FCA5A5", tag: "Daily" },
-    { img: "/images/kiryana/sugar-jar.svg", bg: "#93C5FD", tag: "Bulk" },
+    "/images/kiryana/rice-pack.svg",
+    "/images/kiryana/milk-pack.svg",
+    "/images/kiryana/eggs-carton.svg",
+    "/images/kiryana/sugar-jar.svg",
   ];
   return fallbacks[idx % fallbacks.length];
 }
 
 export default function KiryanaLandingPage() {
+  const router = useRouter();
   const { t } = useKiryana();
+  const reduced = useReducedMotion();
+
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchText, setSearchText] = useState("");
+  const [previewStep, setPreviewStep] = useState<0 | 1>(0);
 
   useEffect(() => {
     kiryanaApi
@@ -55,35 +51,44 @@ export default function KiryanaLandingPage() {
       .then((list) => setProducts(list.slice(0, 4)))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
+
+    const timer = setInterval(() => {
+      setPreviewStep((s) => (s === 0 ? 1 : 0));
+    }, 3600);
+    return () => clearInterval(timer);
   }, []);
 
-  const trustBadges = [
-    { icon: <Languages size={24} />, en: "Urdu & Roman Urdu", ur: "اردو اور رومن اردو" },
-    { icon: <Mic size={24} />, en: "Voice Note AI", ur: "وائس نوٹ آرڈر" },
-    { icon: <Camera size={24} />, en: "Handwritten Lists", ur: "لکھی فہرست OCR" },
-    { icon: <CheckCircle2 size={24} />, en: "Live Stock Check", ur: "لائیو اسٹاک چیک" },
-    { icon: <ShieldCheck size={24} />, en: "Khata & Guardrails", ur: "کھاتہ اور حفاظت" },
-    { icon: <FileText size={24} />, en: "English/Urdu PDF", ur: "دو لسانی بل" },
+  const categories = [
+    { key: "grains", img: "/images/kiryana/rice-pack.svg", en: "Rice & Grains", ur: "چاول اور اناج" },
+    { key: "dairy", img: "/images/kiryana/milk-pack.svg", en: "Dairy & Milk", ur: "دودھ اور ڈیری" },
+    { key: "eggs", img: "/images/kiryana/eggs-carton.svg", en: "Farm Eggs", ur: "تازہ انڈے" },
+    { key: "staples", img: "/images/kiryana/sugar-jar.svg", en: "Sugar & Staples", ur: "چینی اور راشن" },
+    { key: "all", img: "/images/kiryana/hero-banner.jpg", en: "All Groceries", ur: "تمام اشیاء" },
   ];
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.push(searchText.trim() ? `/order?q=${encodeURIComponent(searchText.trim())}` : "/order");
+  };
 
   return (
     <PageGlide>
-      <div style={{ minHeight: "100vh", backgroundColor: "#FFF8EC", color: "#3B2A1A" }}>
+      <div style={{ minHeight: "100vh", backgroundColor: "#F8F7F2", color: "#1A241E" }}>
+        {/* Clean Editorial Navbar (Matches vid 1 & vid 2) */}
         <header
           style={{
             position: "sticky",
             top: 0,
             zIndex: 40,
-            backgroundColor: "rgba(255, 253, 248, 0.92)",
-            backdropFilter: "blur(8px)",
-            borderBottom: "1.5px solid #EADBC8",
+            backgroundColor: "#FFFFFF",
+            borderBottom: "1px solid #E5E7E0",
           }}
         >
           <div
             style={{
-              maxWidth: 1180,
+              maxWidth: 1220,
               margin: "0 auto",
-              padding: "12px 20px",
+              padding: "10px 20px",
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
@@ -91,193 +96,293 @@ export default function KiryanaLandingPage() {
               gap: 12,
             }}
           >
-            <Link
-              href="/"
-              className="k-display"
-              style={{ fontSize: "1.5rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#3B2A1A" }}
-            >
-              KIRYANA<span style={{ color: "#E08E0B" }}>DOST</span>
-            </Link>
+            <div style={{ display: "flex", alignItems: "center", gap: 22, flexWrap: "wrap" }}>
+              <Link
+                href="/"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: "1.35rem",
+                  fontWeight: 800,
+                  color: "#1A241E",
+                }}
+              >
+                <span className="k-display">Kiryana</span>
+                <span
+                  style={{
+                    backgroundColor: "#1B5E20",
+                    color: "#FFFFFF",
+                    fontSize: "0.82rem",
+                    padding: "2px 8px",
+                    borderRadius: 999,
+                    fontWeight: 800,
+                  }}
+                >
+                  AI
+                </span>
+              </Link>
 
-            <nav
-              aria-label={t("Primary navigation", "بنیادی نیویگیشن")}
-              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18, fontWeight: 700 }}
-            >
-              <Link href="/order">{t("Grocery Store", "دکان")}</Link>
-              <Link href="/chat">{t("WhatsApp Bot", "واٹس ایپ بوٹ")}</Link>
-              <Link href="/owner">{t("Owner Dashboard", "مالک ڈیش بورڈ")}</Link>
-              <Link href="/demo">{t("Live Demo", "لائیو ڈیمو")}</Link>
-            </nav>
+              <nav
+                aria-label={t("Main navigation", "بنیادی نیویگیشن")}
+                style={{ display: "flex", alignItems: "center", gap: 18, fontSize: "0.94rem", fontWeight: 600 }}
+              >
+                <Link href="/order">{t("Shop", "دکان")}</Link>
+                <Link href="/chat">{t("AI Order Chat", "واٹس ایپ چیٹ")}</Link>
+                <Link href="/owner">{t("Owner", "مالک")}</Link>
+                <Link href="/help">{t("Help", "مدد")}</Link>
+              </nav>
+            </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <form
+              onSubmit={handleSearch}
+              style={{
+                flex: "1 1 220px",
+                maxWidth: 320,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                backgroundColor: "#F3F4EF",
+                border: "1px solid #E2E5DC",
+                borderRadius: 999,
+                padding: "6px 14px",
+              }}
+            >
+              <Search size={17} color="#5C6960" />
+              <input
+                type="search"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder={t("Search groceries...", "راشن تلاش کریں...")}
+                style={{
+                  border: "none",
+                  background: "transparent",
+                  width: "100%",
+                  outline: "none",
+                  fontSize: "0.92rem",
+                }}
+              />
+            </form>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <LanguageToggle />
+              <Link href="/order">
+                <Button
+                  icon={<ShoppingCart size={17} />}
+                  style={{ backgroundColor: "#1B5E20", borderColor: "#1B5E20", color: "#FFFFFF" }}
+                >
+                  {t("Cart", "ٹوکری")}
+                </Button>
+              </Link>
               <Link href="/login">
                 <Button variant="secondary" icon={<LogIn size={17} />}>
                   {t("Sign In", "لاگ ان")}
-                </Button>
-              </Link>
-              <Link href="/order">
-                <Button variant="primary" icon={<ShoppingBag size={17} />}>
-                  {t("Order Now", "آرڈر کریں")}
                 </Button>
               </Link>
             </div>
           </div>
         </header>
 
-        <main style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 20px 64px", display: "grid", gap: 38 }}>
+        <main style={{ maxWidth: 1220, margin: "0 auto", padding: "26px 20px 72px", display: "grid", gap: 36 }}>
+          {/* 1. HERO SECTION (Exact vid 1 & vid 2 2-column layout + floating animated AI card) */}
           <section
             style={{
-              background: "linear-gradient(135deg, #FDE047 0%, #F4B942 100%)",
-              borderRadius: 28,
-              padding: "clamp(24px, 4vw, 48px)",
-              boxShadow: "0 16px 40px -12px rgba(59, 42, 26, 0.16)",
+              backgroundColor: "#FAF6E8",
+              border: "1px solid #EAE4D3",
+              borderRadius: 24,
+              padding: "clamp(22px, 4vw, 44px)",
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
               alignItems: "center",
               gap: 28,
             }}
           >
-            <div style={{ display: "grid", gap: 14 }}>
-              <div style={{ fontSize: "0.86rem", fontWeight: 800, letterSpacing: "0.06em" }}>
-                {t("REAL STAPLES. SMART WHATSAPP SHOPPING.", "اصلی راشن۔ اسمارٹ واٹس ایپ آرڈر۔")}
-              </div>
+            <div style={{ display: "grid", gap: 16 }}>
               <h1
-                className="k-display"
                 style={{
-                  fontSize: "clamp(2.1rem, 5vw, 3.6rem)",
-                  lineHeight: 1.02,
+                  fontFamily: "Georgia, 'Times New Roman', var(--k-font-display)",
+                  fontSize: "clamp(2rem, 4.4vw, 3.35rem)",
+                  lineHeight: 1.08,
                   margin: 0,
-                  transform: "rotate(-1.5deg)",
+                  fontWeight: 700,
+                  color: "#162119",
                 }}
               >
-                {t("SHOP SMARTER.", "آسان خریداری۔")}
+                {t("Your Everyday Groceries,", "آپ کا روزمرہ کا راشن،")}
                 <br />
-                {t("LIVE FRESHER.", "تازہ راشن۔")}
+                {t("Just a Message Away.", "بس ایک پیغام کی دوری پر۔")}
               </h1>
-              <p style={{ fontSize: "1.06rem", maxWidth: 480, margin: 0, color: "#3B2A1A", fontWeight: 500 }}>
+
+              <p style={{ fontSize: "1.02rem", color: "#4D5B51", maxWidth: 460, margin: 0 }}>
                 {t(
-                  "Order household & wholesale kiryana staples by text, Urdu/Roman Urdu voice note, or handwritten list photo—with live stock, bulk savings, and owner-verified khata.",
-                  "گھر یا ہول سیل راشن ٹیکسٹ، وائس نوٹ یا لکھی ہوئی فہرست کی تصویر سے منگوائیں — لائیو اسٹاک، بلک بچت اور محفوظ کھاتہ کے ساتھ۔"
+                  "Type your list, send an Urdu voice note, or snap a photo. Real-time stock & honest prices.",
+                  "فہرست لکھیں، اردو وائس نوٹ بھیجیں یا تصویر بنائیں۔ فوری اسٹاک اور درست قیمتیں۔"
                 )}
               </p>
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 4 }}>
                 <Link href="/order">
-                  <button
-                    type="button"
-                    className="k-touch"
-                    style={{
-                      backgroundColor: "#3B2A1A",
-                      color: "#FFFDF8",
-                      border: "none",
-                      borderRadius: 999,
-                      padding: "14px 26px",
-                      fontWeight: 800,
-                      fontSize: "1rem",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      cursor: "pointer",
-                    }}
+                  <Button
+                    size="lg"
+                    style={{ backgroundColor: "#1B5E20", borderColor: "#1B5E20", color: "#FFFFFF" }}
                   >
-                    <span>{t("Shop Groceries", "راشن آرڈر کریں")}</span>
-                    <ArrowRight size={18} />
-                  </button>
+                    {t("Start Shopping", "خریداری شروع کریں")}
+                  </Button>
                 </Link>
                 <Link href="/chat">
-                  <Button variant="secondary" size="lg" icon={<MessageCircle size={18} />}>
-                    {t("Order on WhatsApp Bot", "واٹس ایپ بوٹ سے آرڈر")}
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    icon={<MessageCircle size={18} />}
+                    style={{ backgroundColor: "#E5EBE2", borderColor: "#D6DFD2", color: "#1A241E" }}
+                  >
+                    {t("Open AI Chat", "واٹس ایپ چیٹ")}
                   </Button>
                 </Link>
               </div>
             </div>
 
+            {/* Right: Grocery Basket + Floating Animated AI Assistant Card */}
             <div style={{ position: "relative", display: "grid", placeItems: "center" }}>
               <img
                 src="/images/kiryana/hero-banner.jpg"
-                alt={t("Fresh Pakistani kiryana grocery basket", "تازہ کریانہ راشن کی ٹوکری")}
-                className="k-animate-float"
+                alt={t("Fresh grocery basket", "تازہ راشن کی ٹوکری")}
                 style={{
                   width: "100%",
-                  maxWidth: 480,
-                  borderRadius: 24,
-                  border: "4px solid #FFFDF8",
-                  boxShadow: "0 20px 38px -12px rgba(59, 42, 26, 0.25)",
+                  maxWidth: 520,
+                  borderRadius: 22,
                   objectFit: "cover",
+                  boxShadow: "0 18px 36px -14px rgba(22, 33, 25, 0.2)",
                 }}
               />
+
+              {/* Floating Animated AI Assistant Preview (matches vid 1 & vid 2) */}
+              <Link
+                href="/chat"
+                style={{
+                  position: "absolute",
+                  bottom: 14,
+                  left: 14,
+                  right: "auto",
+                  maxWidth: 310,
+                  textDecoration: "none",
+                }}
+              >
+                <motion.div
+                  animate={reduced ? undefined : { y: [0, -5, 0] }}
+                  transition={reduced ? undefined : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                  style={{
+                    backgroundColor: "rgba(255, 255, 255, 0.96)",
+                    backdropFilter: "blur(8px)",
+                    borderRadius: 16,
+                    border: "1.5px solid #D7E2D5",
+                    padding: 12,
+                    boxShadow: "0 12px 28px rgba(22, 33, 25, 0.16)",
+                    color: "#1A241E",
+                    display: "grid",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 800, fontSize: "0.84rem", color: "#1B5E20" }}>
+                      <Sparkles size={15} />
+                      {t("KiryanaAI Assistant", "کریانہ اے آئی اسسٹنٹ")}
+                    </span>
+                    <span style={{ display: "inline-flex", gap: 6, color: "#55635A" }}>
+                      <Mic size={14} />
+                      <Camera size={14} />
+                    </span>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {previewStep === 0 ? (
+                      <motion.div
+                        key="step0"
+                        initial={reduced ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                        style={{ display: "grid", gap: 6, fontSize: "0.8rem" }}
+                      >
+                        <div style={{ backgroundColor: "#D9FDD3", padding: "6px 10px", borderRadius: 10, fontWeight: 600 }}>
+                          “2 kg chawal, dedh dozen anday, wohi doodh”
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#1B5E20", fontWeight: 700 }}>
+                          <CheckCircle2 size={14} />
+                          <span>{t("Found Super Kernel Rice + Tarang (Rs 20 cheaper)", "چاول اور متبادل دودھ مل گیا")}</span>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="step1"
+                        initial={reduced ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                        style={{ display: "grid", gap: 6, fontSize: "0.8rem" }}
+                      >
+                        <div style={{ backgroundColor: "#F3F4EF", padding: "6px 10px", borderRadius: 10, fontWeight: 600 }}>
+                          📷 {t("Handwritten List Photo Uploaded", "لکھی فہرست کی تصویر")}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#1B5E20", fontWeight: 700 }}>
+                          <CheckCircle2 size={14} />
+                          <span>{t("3 items matched • Ready in seconds", "3 اشیاء شناخت ہو گئیں")}</span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              </Link>
             </div>
           </section>
 
-          <section
-            aria-label={t("System capabilities", "سسٹم کی خوبیاں")}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-              gap: 16,
-              textAlign: "center",
-            }}
-          >
-            {trustBadges.map((b, idx) => (
-              <TapSpring key={idx}>
-                <div style={{ display: "grid", justifyItems: "center", gap: 8, padding: 8 }}>
-                  <div
+          {/* 2. SHOP BY CATEGORY (Clean 5-Card Strip, matches vid 1 & vid 2) */}
+          <section style={{ display: "grid", gap: 14 }}>
+            <h2 className="k-display" style={{ margin: 0, fontSize: "1.45rem" }}>
+              {t("Shop by Category", "قسم کے مطابق خریداری")}
+            </h2>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14 }}>
+              {categories.map((cat) => (
+                <TapSpring key={cat.key}>
+                  <Link
+                    href={cat.key === "all" ? "/order" : `/order?cat=${encodeURIComponent(cat.key)}`}
                     style={{
-                      width: 60,
-                      height: 60,
-                      borderRadius: "50%",
-                      backgroundColor: "#3B2A1A",
-                      color: "#FFF8EC",
                       display: "grid",
-                      placeItems: "center",
+                      justifyItems: "center",
+                      gap: 10,
+                      padding: 16,
+                      backgroundColor: "#FFFFFF",
+                      border: "1px solid #E5E7E0",
+                      borderRadius: 18,
+                      textAlign: "center",
+                      color: "#1A241E",
                     }}
                   >
-                    {b.icon}
-                  </div>
-                  <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{t(b.en, b.ur)}</div>
-                </div>
-              </TapSpring>
-            ))}
+                    <img
+                      src={cat.img}
+                      alt={t(cat.en, cat.ur)}
+                      width={86}
+                      height={86}
+                      style={{ borderRadius: 16, objectFit: "cover" }}
+                    />
+                    <strong style={{ fontSize: "0.95rem" }}>{t(cat.en, cat.ur)}</strong>
+                  </Link>
+                </TapSpring>
+              ))}
+            </div>
           </section>
 
-          <section
-            style={{
-              backgroundColor: "#FDE68A",
-              borderRadius: 28,
-              padding: "clamp(20px, 3vw, 32px)",
-              border: "2px solid #F3D16B",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "space-between",
-                alignItems: "flex-end",
-                gap: 12,
-                marginBottom: 20,
-              }}
-            >
-              <div>
-                <div style={{ fontSize: "0.8rem", fontWeight: 800, letterSpacing: "0.05em" }}>
-                  {t("LIVE SHOP CATALOG", "لائیو دکان کی فہرست")}
-                </div>
-                <h2
-                  className="k-display"
-                  style={{ fontSize: "clamp(1.7rem, 3.5vw, 2.35rem)", margin: 0, transform: "rotate(-1deg)" }}
-                >
-                  {t("STAPLES YOU'LL LOVE", "روزمرہ کی بہترین اشیاء")}
-                </h2>
-              </div>
-              <Link href="/order" style={{ fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <span>{t("View all items", "تمام اشیاء دیکھیں")}</span>
-                <ArrowRight size={17} />
+          {/* 3. POPULAR IN YOUR AREA (Clean 4-Card Live Catalog Grid, matches vid 1 & vid 2) */}
+          <section style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <h2 className="k-display" style={{ margin: 0, fontSize: "1.45rem" }}>
+                {t("Popular in Your Area", "آپ کے علاقے کی مشہور اشیاء")}
+              </h2>
+              <Link href="/order" style={{ fontWeight: 700, color: "#1B5E20" }}>
+                {t("See all ->", "سب دیکھیں ->")}
               </Link>
             </div>
 
             {loading ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16 }}>
                 <Skeleton height={260} />
                 <Skeleton height={260} />
                 <Skeleton height={260} />
@@ -286,38 +391,27 @@ export default function KiryanaLandingPage() {
             ) : products.length === 0 ? (
               <div
                 style={{
-                  backgroundColor: "#FFFDF8",
-                  borderRadius: 20,
+                  backgroundColor: "#FFFFFF",
+                  border: "1px solid #E5E7E0",
+                  borderRadius: 18,
                   padding: 24,
                   textAlign: "center",
-                  fontWeight: 700,
                 }}
               >
-                {t(
-                  "Catalog items load directly from FastAPI (/api/products). Open Store to view live items.",
-                  "اشیاء کی فہرست براہِ راست FastAPI سے آتی ہے۔"
-                )}
+                {t("Products load live from FastAPI (/api/products).", "اشیاء براہِ راست سرور سے آتی ہیں۔")}
               </div>
             ) : (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 16,
-                }}
-              >
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16 }}>
                 {products.map((p, idx) => {
-                  const vis = getProductVisual(p, idx);
                   const out = Number(p.stock) <= 0;
                   return (
                     <TapSpring key={p.sku}>
                       <div
                         style={{
-                          backgroundColor: "#FFFDF8",
-                          borderRadius: 22,
-                          padding: 12,
-                          border: "1.5px solid #EADBC8",
-                          boxShadow: "var(--k-shadow)",
+                          backgroundColor: "#FFFFFF",
+                          border: "1px solid #E5E7E0",
+                          borderRadius: 18,
+                          padding: 14,
                           display: "grid",
                           gap: 10,
                         }}
@@ -325,9 +419,9 @@ export default function KiryanaLandingPage() {
                         <div
                           style={{
                             position: "relative",
-                            backgroundColor: vis.bg,
-                            borderRadius: 16,
-                            padding: 12,
+                            backgroundColor: "#F8F7F2",
+                            borderRadius: 14,
+                            padding: 14,
                             display: "grid",
                             placeItems: "center",
                           }}
@@ -335,132 +429,48 @@ export default function KiryanaLandingPage() {
                           <span
                             style={{
                               position: "absolute",
-                              top: 10,
-                              left: 10,
-                              backgroundColor: "#FFFDF8",
+                              top: 8,
+                              right: 8,
+                              backgroundColor: out ? "#FDE4E1" : "#E6F4EA",
+                              color: out ? "#9A1F18" : "#1B5E20",
                               padding: "3px 10px",
                               borderRadius: 999,
-                              fontSize: "0.75rem",
+                              fontSize: "0.74rem",
                               fontWeight: 800,
                             }}
                           >
-                            {out ? t("Out of stock", "ختم") : vis.tag}
+                            {out ? t("Out of Stock", "ختم") : t("In Stock", "موجود ہے")}
                           </span>
-                          <img src={vis.img} alt={p.name} width={150} height={150} style={{ objectFit: "contain" }} />
+                          <img
+                            src={getProductVisual(p, idx)}
+                            alt={p.name}
+                            width={136}
+                            height={136}
+                            style={{ objectFit: "contain" }}
+                          />
                         </div>
 
                         <div>
-                          <div style={{ fontWeight: 800, fontSize: "1.02rem" }}>{p.name}</div>
-                          <div style={{ fontSize: "0.82rem", color: "#6E5A47" }}>
-                            {p.bulk_rule_text || `${p.stock} ${p.unit} in stock`}
-                          </div>
-                        </div>
-
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                          <strong className="k-display k-money" style={{ fontSize: "1.15rem" }}>
+                          <div style={{ fontWeight: 700, fontSize: "1rem" }}>{p.name}</div>
+                          <strong className="k-money" style={{ fontSize: "1.12rem", color: "#1B5E20" }}>
                             {formatRs(p.price)} / {p.unit}
                           </strong>
-                          <Link href={`/order?add=${encodeURIComponent(p.sku)}`}>
-                            <button
-                              type="button"
-                              className="k-touch"
-                              style={{
-                                backgroundColor: "#3B2A1A",
-                                color: "#FFFDF8",
-                                border: "none",
-                                borderRadius: 999,
-                                padding: "8px 16px",
-                                fontWeight: 800,
-                                cursor: "pointer",
-                              }}
-                            >
-                              {t("Add +", "شامل +")}
-                            </button>
-                          </Link>
                         </div>
+
+                        <Link href={`/order?add=${encodeURIComponent(p.sku)}`}>
+                          <Button
+                            fullWidth
+                            style={{ backgroundColor: "#1B5E20", borderColor: "#1B5E20", color: "#FFFFFF" }}
+                          >
+                            {t("Add to Cart", "ٹوکری میں ڈالیں")}
+                          </Button>
+                        </Link>
                       </div>
                     </TapSpring>
                   );
                 })}
               </div>
             )}
-          </section>
-
-          <section
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 20,
-              alignItems: "center",
-              padding: "8px 6px",
-            }}
-          >
-            <div>
-              <h2 className="k-display" style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.5rem)", margin: 0, lineHeight: 1.05 }}>
-                {t("GOOD STAPLES. HONEST PRICES.", "معیاری راشن۔ شفاف قیمتیں۔")}
-              </h2>
-            </div>
-
-            <div style={{ backgroundColor: "#FFFDF8", borderRadius: 20, padding: 18, border: "1.5px solid #EADBC8" }}>
-              <img src="/images/kiryana/rice-pack.svg" alt="" width={64} height={64} style={{ borderRadius: 14 }} />
-              <h3 style={{ margin: "10px 0 4px", fontSize: "1rem" }}>{t("SMART SUBSTITUTES", "سمارٹ متبادل")}</h3>
-              <p style={{ margin: 0, fontSize: "0.88rem", color: "#6E5A47" }}>
-                {t("Out-of-stock items suggest exact Rs cheaper/more alternatives.", "اسٹاک نہ ہونے پر درست قیمت کے فرق کے ساتھ متبادل۔")}
-              </p>
-            </div>
-
-            <div style={{ backgroundColor: "#FFFDF8", borderRadius: 20, padding: 18, border: "1.5px solid #EADBC8" }}>
-              <img src="/images/kiryana/milk-pack.svg" alt="" width={64} height={64} style={{ borderRadius: 14 }} />
-              <h3 style={{ margin: "10px 0 4px", fontSize: "1rem" }}>{t("ONE-TAP OWNER GUARD", "مالک کا محفوظ کنٹرول")}</h3>
-              <p style={{ margin: 0, fontSize: "0.88rem", color: "#6E5A47" }}>
-                {t("500 kg typos, duplicates, and new-number credit are held safely.", "غلط مقدار، ڈپلیکیٹ اور ادھار کی جانچ خودکار ہوتی ہے۔")}
-              </p>
-            </div>
-          </section>
-
-          <section
-            style={{
-              backgroundColor: "#E4F2E7",
-              borderRadius: 26,
-              padding: "clamp(20px, 3vw, 32px)",
-              border: "2px solid #C4E4CB",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-              alignItems: "center",
-              gap: 20,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              <img
-                src="/images/kiryana/owner-avatar.jpg"
-                alt={t("Kiryana shop owner", "دکان مالک")}
-                width={96}
-                height={96}
-                style={{ borderRadius: "50%", objectFit: "cover", border: "3px solid #FFFDF8" }}
-              />
-              <div>
-                <div style={{ fontWeight: 800, fontSize: "0.82rem", color: "#1D5B31" }}>
-                  <Sparkles size={14} style={{ display: "inline", marginRight: 4 }} />
-                  {t("BUILT FOR SHOPKEEPERS & FAMILIES", "دکانداروں اور گھریلو صارفین کے لیے")}
-                </div>
-                <h2 className="k-display" style={{ margin: "4px 0", fontSize: "1.6rem" }}>
-                  {t("VOICE, PHOTO, OR STOREFRONT — ALL SYNCED.", "وائس، تصویر یا اسٹور — سب ایک ساتھ۔")}
-                </h2>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "flex-end" }}>
-              <Link href="/demo">
-                <Button variant="primary" size="lg" icon={<Store size={18} />}>
-                  {t("Open Live Split Demo", "لائیو ڈیمو کھولیں")}
-                </Button>
-              </Link>
-              <Link href="/owner">
-                <Button variant="secondary" size="lg">
-                  {t("Owner Analytics", "مالک ڈیش بورڈ")}
-                </Button>
-              </Link>
-            </div>
           </section>
         </main>
       </div>

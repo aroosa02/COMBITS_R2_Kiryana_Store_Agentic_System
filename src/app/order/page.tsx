@@ -53,14 +53,20 @@ function CustomerOrderInner() {
   const [submitting, setSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  const [searchQuery, setSearchQuery] = useState("");
+
   useEffect(() => {
     const qpPhone = searchParams.get("phone") || localStorage.getItem("kiryana_customer_phone") || "03005550192";
     const addSku = searchParams.get("add");
+    const catParam = searchParams.get("cat");
+    const qParam = searchParams.get("q");
 
     kiryanaApi
       .getProducts(false)
       .then((list) => {
         setPhone(qpPhone);
+        if (catParam) setCategory(catParam);
+        if (qParam) setSearchQuery(qParam);
         setProducts(list);
         if (addSku && list.some((p) => p.sku === addSku)) {
           setCart((prev) => ({ ...prev, [addSku]: (prev[addSku] || 0) + 1 }));
@@ -68,6 +74,8 @@ function CustomerOrderInner() {
       })
       .catch((err) => {
         setPhone(qpPhone);
+        if (catParam) setCategory(catParam);
+        if (qParam) setSearchQuery(qParam);
         setErrorMsg((err as Error).message);
       })
       .finally(() => setLoading(false));
@@ -78,10 +86,19 @@ function CustomerOrderInner() {
     [products]
   );
 
-  const visibleProducts = useMemo(
-    () => (category === "all" ? products : products.filter((p) => (p.category || "general") === category)),
-    [products, category]
-  );
+  const visibleProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      const catOk = category === "all" || (p.category || "general") === category;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.name_ur || "").includes(q) ||
+        (p.aliases || []).some((a) => a.toLowerCase().includes(q))
+      );
+    });
+  }, [products, category, searchQuery]);
 
   const cartLines = useMemo(() => {
     return Object.entries(cart)
@@ -107,7 +124,7 @@ function CustomerOrderInner() {
     });
   };
 
-  const handlePlaceViaWhatsAppBot = async () => {
+  const submitStorefrontOrder = async (openRealWaAfter = false) => {
     const check = normalizePakistaniPhone(phone);
     if (!check.valid) {
       setErrorMsg(t(check.errorEn || "Invalid 11-digit number", check.errorUr || "غلط نمبر"));
@@ -132,12 +149,35 @@ function CustomerOrderInner() {
         cartLines.map((l) => `${l.qty} ${l.prod.unit} ${l.prod.name}`).join(", ") +
         (payment === "credit" ? " on credit" : " cash");
 
-      await kiryanaApi.sendChatMessage({
+      const firstRes = await kiryanaApi.sendChatMessage({
         phone: waCheck.normalized_phone,
         text: orderSentence,
       });
 
-      setToastMsg(t("Sent to WhatsApp Order Bot! Opening chat...", "واٹس ایپ بوٹ کو بھیج دیا گیا!"));
+      // Storefront user already visually reviewed prices & quantities in basket:
+      // if bot asks final "Confirm order?" with no open risks/substitutes, auto-confirm so it lands on Owner Board immediately!
+      if (firstRes.replies?.[0]?.kind === "summary") {
+        await kiryanaApi.sendChatMessage({
+          phone: waCheck.normalized_phone,
+          text: "Yes, confirm",
+        });
+      }
+
+      if (openRealWaAfter) {
+        const listMsg = [
+          "*My Kiryana Order*",
+          ...cartLines.map(
+            (l, i) => `${i + 1}. ${l.qty} ${l.prod.unit} ${l.prod.name} - ${formatRs(l.lineTotal)}`
+          ),
+          `*Total: ${formatRs(estimatedTotal)}* (${payment})`,
+        ].join("\n");
+        const link = whatsappLink(waCheck.normalized_phone, listMsg);
+        if (link) {
+          window.open(link, "_blank", "noopener");
+        }
+      }
+
+      setToastMsg(t("Order placed & synced to Owner Dashboard!", "آرڈر محفوظ ہو گیا اور مالک بورڈ پر بھیج دیا گیا!"));
       router.push(`/chat?phone=${encodeURIComponent(waCheck.normalized_phone)}`);
     } catch (err) {
       setErrorMsg((err as Error).message);
@@ -176,8 +216,8 @@ function CustomerOrderInner() {
                   {t("Home", "ہوم")}
                 </Button>
               </Link>
-              <h1 className="k-display" style={{ margin: 0, fontSize: "1.3rem" }}>
-                {t("Grocery Store — Order Online", "کریانہ اسٹور — آن لائن آرڈر")}
+              <h1 className="k-display" style={{ margin: 0, fontSize: "1.25rem" }}>
+                {t("Grocery Shop", "کریانہ دکان")}
               </h1>
             </div>
 
@@ -404,12 +444,7 @@ function CustomerOrderInner() {
 
             <div style={{ fontSize: "0.82rem", color: "var(--k-ink-muted)", display: "flex", alignItems: "center", gap: 6 }}>
               <Sparkles size={15} />
-              <span>
-                {t(
-                  "Live stock, substitutes & credit limits are verified by the WhatsApp bot on submit.",
-                  "لائیو اسٹاک، متبادل اور کھاتہ حد واٹس ایپ بوٹ خود چیک کرے گا۔"
-                )}
-              </span>
+              <span>{t("Instant stock & bill check.", "فوری اسٹاک اور بل کی تصدیق۔")}</span>
             </div>
 
             <Button
@@ -418,40 +453,23 @@ function CustomerOrderInner() {
               loading={submitting}
               disabled={cartLines.length === 0}
               icon={<Send size={18} />}
-              onClick={handlePlaceViaWhatsAppBot}
+              style={{ backgroundColor: "#1B5E20", borderColor: "#1B5E20", color: "#FFFFFF" }}
+              onClick={() => submitStorefrontOrder(false)}
             >
-              {t("Send Order to WhatsApp Bot ->", "واٹس ایپ بوٹ پر آرڈر بھیجیں ->")}
+              {t("Place Order", "آرڈر بھیجیں")}
             </Button>
 
             <Button
               type="button"
               variant="sage"
               fullWidth
+              loading={submitting}
               disabled={cartLines.length === 0}
               icon={<ExternalLink size={17} />}
               style={{ backgroundColor: "#25D366", borderColor: "#25D366", color: "#0B2E19" }}
-              onClick={() => {
-                const listMsg = [
-                  "*My Kiryana Order*",
-                  ...cartLines.map(
-                    (l, i) => `${i + 1}. ${l.qty} ${l.prod.unit} ${l.prod.name} - ${formatRs(l.lineTotal)}`
-                  ),
-                  `*Total: ${formatRs(estimatedTotal)}* (${payment})`,
-                ].join("\n");
-                const link = whatsappLink(phone, listMsg);
-                if (!link) {
-                  setErrorMsg(
-                    t(
-                      "Enter a valid 11-digit Pakistani or international mobile number.",
-                      "درست 11 ہندسوں کا موبائل نمبر درج کریں۔"
-                    )
-                  );
-                  return;
-                }
-                window.open(link, "_blank", "noopener");
-              }}
+              onClick={() => submitStorefrontOrder(true)}
             >
-              {t("Share Basket on Real WhatsApp (wa.me)", "اصلی واٹس ایپ پر بھیجیں (wa.me)")}
+              {t("Send on WhatsApp", "واٹس ایپ پر بھیجیں")}
             </Button>
           </Card>
         </main>

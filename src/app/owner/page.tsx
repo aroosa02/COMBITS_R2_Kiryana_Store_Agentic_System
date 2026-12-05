@@ -71,11 +71,8 @@ export default function OwnerOverviewPage() {
 
   return (
     <OwnerShell
-      title={t("Shop Overview & Analytics", "دکان کا جائزہ اور تجزیات")}
-      subtitle={t(
-        "Interactive charts, sliders, and quick access to decisions and live orders.",
-        "انٹرایکٹو چارٹس، سلائیڈرز اور آرڈرز تک فوری رسائی۔"
-      )}
+      title={t("Shop Home", "دکان کا ہوم")}
+      subtitle={t("Tap Decisions or Orders below.", "نیچے منظوری یا آرڈرز پر کلک کریں۔")}
       pendingCount={decisions.length}
     >
       <ErrorBanner message={errorMsg} onRetry={() => loadOverview(false)} />
@@ -95,15 +92,12 @@ export default function OwnerOverviewPage() {
               </div>
               <p style={{ margin: 0, fontSize: "0.9rem" }}>
                 {decisions.length > 0
-                  ? t(
-                      "Pending approvals for risky credit, packed edits, or complaints.",
-                      "خطرناک ادھار، پیک آرڈر میں تبدیلی یا شکایات کی منظوری دیں۔"
-                    )
-                  : t("All clear! Nothing pending right now.", "سب ٹھیک ہے! ابھی کوئی فیصلہ باقی نہیں۔")}
+                  ? t("Tap to approve or fix.", "منظور یا درست کریں۔")
+                  : t("All clear!", "سب ٹھیک ہے!")}
               </p>
               <Link href="/owner/decisions">
                 <Button variant="primary" fullWidth icon={<ArrowRight size={17} />}>
-                  {t("Open Decision Queue", "فیصلے دیکھیں")}
+                  {t("Open Decisions", "منظوری کھولیں")}
                 </Button>
               </Link>
             </Card>
@@ -114,21 +108,18 @@ export default function OwnerOverviewPage() {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 800 }}>
                   <ClipboardList size={22} />
-                  {t("Live Orders & Edit", "لائیو آرڈرز اور ترمیم")}
+                  {t("Orders", "آرڈرز")}
                 </span>
                 <strong className="k-display" style={{ fontSize: "1.5rem" }}>
                   {orders.length}
                 </strong>
               </div>
               <p style={{ margin: 0, fontSize: "0.9rem" }}>
-                {t(
-                  "Manage New, Clarification, Packed, and Delivered orders or edit items.",
-                  "نئے، پیک اور مکمل آرڈرز دیکھیں یا ان میں تبدیلی کریں۔"
-                )}
+                {t("Pack, deliver, or edit bills.", "پیک، ترسیل یا بل میں تبدیلی۔")}
               </p>
               <Link href="/owner/orders">
                 <Button variant="secondary" fullWidth icon={<ArrowRight size={17} />}>
-                  {t("Open Orders Board", "آرڈرز بورڈ کھولیں")}
+                  {t("Open Orders", "آرڈرز کھولیں")}
                 </Button>
               </Link>
             </Card>

@@ -498,6 +498,15 @@ export const kiryanaApi = {
       body: JSON.stringify({ confirm }),
     }),
 
+  getWhatsAppStatus: () =>
+    apiFetch<{
+      meta_configured: boolean;
+      twilio_configured: boolean;
+      bot_number?: string | null;
+      verify_token_configured: boolean;
+      endpoints: { meta_webhook: string; twilio_webhook: string };
+    }>("/webhooks/whatsapp/status"),
+
   exportDownloadUrl: (kind: "stock" | "sales" | "ledger", date?: string) =>
     `${API_BASE}/exports/${kind}.csv${date ? `?date=${encodeURIComponent(date)}` : ""}`,
 };

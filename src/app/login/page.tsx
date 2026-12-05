@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, KeyRound, MessageCircle, Phone, ShoppingBag, Store } from "lucide-react";
+import { ArrowLeft, KeyRound, Phone, ShoppingBag, Store } from "lucide-react";
 import { motion } from "motion/react";
 import { useKiryana } from "@/lib/kiryana-i18n";
 import { normalizePakistaniPhone } from "@/lib/phone";
@@ -17,7 +17,6 @@ export default function UnifiedLoginPage() {
   const [role, setRole] = useState<"customer" | "owner">("customer");
 
   const [phone, setPhone] = useState("");
-  const [dest, setDest] = useState<"/order" | "/chat">("/order");
   const [custLoading, setCustLoading] = useState(false);
 
   const [pin, setPin] = useState("");
@@ -46,7 +45,7 @@ export default function UnifiedLoginPage() {
         return;
       }
       localStorage.setItem("kiryana_customer_phone", res.normalized_phone || check.normalized);
-      router.push(`${dest}?phone=${encodeURIComponent(res.normalized_phone || check.normalized)}`);
+      router.push(`/order?phone=${encodeURIComponent(res.normalized_phone || check.normalized)}`);
     } catch (err) {
       setErrorMsg((err as Error).message);
     } finally {
@@ -210,25 +209,6 @@ export default function UnifiedLoginPage() {
                     />
                   </div>
                 </label>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <Button
-                    type="button"
-                    variant={dest === "/order" ? "sage" : "secondary"}
-                    icon={<ShoppingBag size={17} />}
-                    onClick={() => setDest("/order")}
-                  >
-                    {t("Grocery Store", "دکان سے آرڈر")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={dest === "/chat" ? "sage" : "secondary"}
-                    icon={<MessageCircle size={17} />}
-                    onClick={() => setDest("/chat")}
-                  >
-                    {t("WhatsApp Chat", "واٹس ایپ چیٹ")}
-                  </Button>
-                </div>
 
                 <Button type="submit" size="lg" loading={custLoading} fullWidth>
                   {t("Continue as Customer ->", "گاہک کے طور پر آگے بڑھیں ->")}
