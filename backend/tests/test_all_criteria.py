@@ -286,3 +286,85 @@ def test_guardrails_sanity_duplicate_new_credit_and_complaint():
     d2 = client.post("/chat/messages", data={"phone": "03214440888", "text": "2 kg sugar"})
     assert d2.status_code == 200
     assert "within 2 minutes" in d2.json()["replies"][0]["text"].lower()
+
+
+def test_real_whatsapp_webhooks_meta_and_twilio():
+    client = TestClient(app)
+
+    # 1. Status endpoint
+    st = client.get("/webhooks/whatsapp/status")
+    assert st.status_code == 200 and "endpoints" in st.json()
+
+    # 2. Meta webhook challenge verification
+    v = client.get(
+        "/webhooks/whatsapp",
+        params={"hub.mode": "subscribe", "hub.verify_token": "kiryana-verify-token", "hub.challenge": "998877"},
+    )
+    assert v.status_code == 200 and v.text == "998877"
+
+    # 3. Meta inbound real WhatsApp text message -> interactive summary reply generated
+    meta_res = client.post(
+        "/webhooks/whatsapp",
+        json={
+            "entry": [
+                {
+                    "changes": [
+                        {
+                            "value": {
+                                "messages": [
+                                    {
+                                        "from": "923005550192",
+                                        "id": "wamid.test1",
+                                        "type": "text",
+                                        "text": {"body": "2 kg sugar"},
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+    )
+    assert meta_res.status_code == 200
+    meta_json = meta_res.json()
+    assert meta_json["processed_count"] == 1
+    assert "Confirm order?" in meta_json["processed"][0]["replies"][0]["text"]
+
+    # 4. Meta interactive button tap "Yes" -> confirms real WhatsApp order
+    meta_confirm = client.post(
+        "/webhooks/whatsapp",
+        json={
+            "entry": [
+                {
+                    "changes": [
+                        {
+                            "value": {
+                                "messages": [
+                                    {
+                                        "from": "923005550192",
+                                        "id": "wamid.test2",
+                                        "type": "interactive",
+                                        "interactive": {
+                                            "type": "button_reply",
+                                            "button_reply": {"id": "opt_0_yes", "title": "Yes"},
+                                        },
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+    )
+    assert meta_confirm.status_code == 200
+    assert "Order #" in meta_confirm.json()["processed"][0]["replies"][0]["text"]
+
+    # 5. Twilio WhatsApp webhook returns valid TwiML <Response><Message> reply
+    tw_res = client.post(
+        "/webhooks/whatsapp/twilio",
+        data={"From": "whatsapp:+923214440888", "Body": "2 kg sugar", "NumMedia": "0"},
+    )
+    assert tw_res.status_code == 200
+    assert "<Response><Message>" in tw_res.text and "Confirm order?" in tw_res.text
