@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Basmati Rice Pouch">
+  <rect width="320" height="320" rx="32" fill="#FDE68A"/>
+  <ellipse cx="160" cy="264" rx="88" ry="18" fill="#D97706" opacity="0.22"/>
+  <path d="M96 86c0-14 12-24 28-24h72c16 0 28 10 28 24l12 152c2 18-12 32-30 32H114c-18 0-32-14-30-32L96 86z" fill="#D6B17C" stroke="#3B2A1A" stroke-width="6"/>
+  <path d="M104 72h112l-8-22H112l-8 22z" fill="#C49A62" stroke="#3B2A1A" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="112" y="116" width="96" height="84" rx="18" fill="#FFFDF8" stroke="#3B2A1A" stroke-width="5"/>
+  <path d="M160 134c16 14 20 34 0 50-20-16-16-36 0-50z" fill="#F4A21E" stroke="#3B2A1A" stroke-width="4"/>
+  <ellipse cx="74" cy="252" rx="9" ry="4" transform="rotate(-24 74 252)" fill="#FFFDF8"/>
+  <ellipse cx="242" cy="248" rx="9" ry="4" transform="rotate(20 242 248)" fill="#FFFDF8"/>
+  <ellipse cx="222" cy="264" rx="8" ry="4" transform="rotate(-12 222 264)" fill="#FFFDF8"/>
+</svg>
+

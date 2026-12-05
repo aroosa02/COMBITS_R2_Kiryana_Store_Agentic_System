@@ -1,0 +1,152 @@
+/* Kiryana Dost — Design System Tokens & Accessible Micro-Animations */
+.k-app {
+  --k-bg: #FFF8EC;
+  --k-surface: #FFFDF8;
+  --k-surface-muted: #F7EFE1;
+  --k-primary: #F4A21E;
+  --k-primary-hover: #E08E0B;
+  --k-primary-ink: #3B2A1A;
+  --k-ink: #3B2A1A;
+  --k-ink-muted: #6E5A47;
+  --k-border: #EADBC8;
+
+  /* Pastel status & stat accents (WCAG AA paired) */
+  --k-sage-bg: #E4F2E7;
+  --k-sage-fg: #1D5B31;
+  --k-peach-bg: #FFE8DC;
+  --k-peach-fg: #8F3214;
+  --k-butter-bg: #FFF0C2;
+  --k-butter-fg: #6E4B00;
+  --k-blue-bg: #E3F0FC;
+  --k-blue-fg: #184B7A;
+  --k-red-bg: #FDE4E1;
+  --k-red-fg: #9A1F18;
+
+  --k-radius-card: 20px;
+  --k-radius-inner: 14px;
+  --k-radius-pill: 9999px;
+  --k-shadow: 0 8px 24px -8px rgba(59, 42, 26, 0.08);
+  --k-shadow-hover: 0 12px 28px -8px rgba(59, 42, 26, 0.14);
+
+  --k-font-display: var(--font-display), "Plus Jakarta Sans", system-ui, sans-serif;
+  --k-font-sans: var(--font-sans-body), "Plus Jakarta Sans", system-ui, sans-serif;
+  --k-font-urdu: var(--font-urdu), "Noto Naskh Arabic", "Noto Nastaliq Urdu", serif;
+
+  min-height: 100vh;
+  background-color: var(--k-bg);
+  color: var(--k-ink);
+  font-family: var(--k-font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.k-app[data-large-text="true"] {
+  font-size: 18.5px;
+}
+
+.k-app[dir="rtl"] {
+  font-family: var(--k-font-urdu);
+  line-height: 1.85;
+}
+
+.k-display {
+  font-family: var(--k-font-display);
+  letter-spacing: -0.015em;
+}
+
+.k-urdu {
+  font-family: var(--k-font-urdu);
+  line-height: 1.9;
+}
+
+.k-money {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.k-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Focus visibility for keyboard navigation */
+.k-app :is(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid #3B2A1A;
+  outline-offset: 2px;
+}
+
+/* Touch targets & layout helpers */
+.k-touch {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+/* Subtle Hero & UI Animations */
+@keyframes k-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes k-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0px); }
+}
+
+@keyframes k-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(1.18); }
+}
+
+@keyframes k-wave-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes k-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.k-animate-float {
+  animation: k-float 5.5s ease-in-out infinite;
+}
+
+.k-animate-enter {
+  animation: k-fade-up 0.24s ease-out both;
+}
+
+.k-animate-pulse {
+  animation: k-pulse-dot 1.6s ease-in-out infinite;
+}
+
+.k-wave-bar {
+  transform-origin: center;
+  animation: k-wave-bar 0.9s ease-in-out infinite;
+}
+
+.k-skeleton {
+  background: linear-gradient(90deg, #F4EAD8 25%, #FFF8EC 50%, #F4EAD8 75%);
+  background-size: 200% 100%;
+  animation: k-shimmer 1.5s infinite linear;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-animate-float,
+  .k-animate-enter,
+  .k-animate-pulse,
+  .k-wave-bar,
+  .k-skeleton {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Clean custom scrollbars inside horizontal boards */
+.k-scroll-thin::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.k-scroll-thin::-webkit-scrollbar-thumb {
+  background: #D9C6AE;
+  border-radius: 999px;
+}

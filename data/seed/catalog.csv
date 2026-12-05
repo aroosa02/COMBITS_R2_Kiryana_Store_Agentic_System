@@ -1,0 +1,7 @@
+sku,name,name_ur,aliases,category,substitute_group,unit,price,bulk_rule,stock,reorder_level,max_household_qty
+RICE-01,Super Kernel Basmati Rice,سپر کرنل باسمتی چاول,"chawal,basmati,super kernel,چاول,باسمتی",grains,rice,kg,320,10+ kg: Rs 300/kg,45,10,50
+RICE-02,Sella Rice,سیلہ چاول,"chawal,sella,سیلہ,چاول",grains,rice,kg,270,10+ kg: Rs 255/kg,30,10,50
+MILK-01,Olper's Milk (1L Pack),اولپرز دودھ 1 لیٹر,"doodh,olpers,olper,milk,دودھ,اولپرز",dairy,milk_1l,pack,290,12+ packs: Rs 280/pack,0,6,24
+MILK-02,Tarang Tea Whitener (1L),ترنگ ٹی وائٹنر 1 لیٹر,"doodh,tarang,milk,tea whitener,دودھ,ترنگ",dairy,milk_1l,pack,270,12+ packs: Rs 260/pack,24,6,24
+EGG-01,Farm Fresh Eggs,فارم فریش انڈے,"anday,anda,egg,eggs,انڈے,انڈا",eggs,eggs,dozen,360,None (Rs 30/egg),15,4,10
+SUG-01,White Refined Sugar,سفید چینی,"cheeni,chini,sugar,چینی",staples,sugar,kg,155,25+ kg: Rs 148/kg,120,20,50

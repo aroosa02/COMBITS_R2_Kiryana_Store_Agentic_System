@@ -1,0 +1,31 @@
+{
+  "name": "Kiryana Dost — Smart Shop & Order Agent",
+  "short_name": "Kiryana Dost",
+  "description": "WhatsApp-style multi-input ordering, live stock, and one-tap owner control for kiryana and wholesale stores.",
+  "start_url": "/chat",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFF8EC",
+  "theme_color": "#F4A21E",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Customer Order Chat",
+      "short_name": "Order Chat",
+      "url": "/chat"
+    },
+    {
+      "name": "Owner Dashboard",
+      "short_name": "Owner",
+      "url": "/owner"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "duplicate_window_seconds": 120,
+  "new_number_high_credit_rs": 5000,
+  "history_autopick_share": 0.65,
+  "low_confidence_threshold": 0.7,
+  "fuzzy_match_min_score": 78,
+  "default_reorder_level": 10,
+  "household_max_by_unit": {
+    "kg": 50,
+    "pack": 48,
+    "dozen": 10,
+    "piece": 120
+  },
+  "wholesale_max_by_unit": {
+    "kg": 1000,
+    "pack": 600,
+    "dozen": 200,
+    "piece": 2400
+  },
+  "non_whatsapp_suffixes": ["0000"],
+  "complaint_keywords": [
+    "kharab",
+    "spoiled",
+    "rotten",
+    "bad",
+    "complaint",
+    "shikayat",
+    "refund",
+    "damaged",
+    "stale",
+    "خراب",
+    "شکایت",
+    "واپس"
+  ],
+  "price_dispute_keywords": [
+    "mehnga",
+    "mehenga",
+    "overcharge",
+    "wrong bill",
+    "zyada lagaya",
+    "rate",
+    "مہنگا",
+    "زیادہ"
+  ],
+  "general_question_keywords": [
+    "timing",
+    "open",
+    "address",
+    "location",
+    "kab khulti",
+    "dukan kahan",
+    "delivery charges"
+  ]
+}

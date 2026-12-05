@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="White Refined Sugar Jar">
+  <rect width="320" height="320" rx="32" fill="#BFDBFE"/>
+  <ellipse cx="160" cy="266" rx="84" ry="16" fill="#1D4ED8" opacity="0.18"/>
+  <rect x="96" y="98" width="128" height="156" rx="28" fill="#E0F2FE" stroke="#3B2A1A" stroke-width="6"/>
+  <path d="M104 164c20-12 38 8 56 0s36-10 56 2v62c0 14-10 22-24 22h-64c-14 0-24-8-24-22v-64z" fill="#FFFDF8"/>
+  <rect x="108" y="68" width="104" height="30" rx="12" fill="#F4A21E" stroke="#3B2A1A" stroke-width="6"/>
+  <circle cx="138" cy="202" r="5" fill="#93C5FD"/>
+  <circle cx="172" cy="216" r="6" fill="#93C5FD"/>
+  <circle cx="188" cy="194" r="4" fill="#93C5FD"/>
+</svg>
+

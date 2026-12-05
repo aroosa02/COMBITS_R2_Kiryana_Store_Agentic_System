@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline — Kiryana Dost</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #FFF8EC;
+      color: #3B2A1A;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      max-width: 420px;
+      background: #FFFDF8;
+      border: 1px solid #EADBC8;
+      border-radius: 20px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 8px 24px -8px rgba(59, 42, 26, 0.1);
+    }
+    h1 { margin: 0 0 10px; font-size: 24px; }
+    p { margin: 0 0 18px; color: #6E5A47; line-height: 1.6; }
+    .ur { direction: rtl; font-size: 18px; line-height: 1.9; color: #3B2A1A; }
+    button {
+      min-height: 48px;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 999px;
+      background: #F4A21E;
+      color: #3B2A1A;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>No Internet Connection</h1>
+    <p>Live stock, prices, and orders cannot be shown while offline. Reconnect to continue.</p>
+    <p class="ur" lang="ur">انٹرنیٹ بند ہے۔ تازہ اسٹاک اور آرڈرز دیکھنے کے لیے دوبارہ کنیکٹ کریں۔</p>
+    <button onclick="window.location.reload()">Try Again / دوبارہ کوشش کریں</button>
+  </main>
+</body>
+</html>

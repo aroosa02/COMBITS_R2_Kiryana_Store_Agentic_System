@@ -1,0 +1,4 @@
+phone,name,type,preferred_lang,credit_limit,current_balance,has_whatsapp
+03005550192,Tariq Mahmood,household,mixed,5000,1200,true
+03214440888,Al-Madina Bakers,wholesale,roman_ur,50000,8500,true
+03110000000,No-WhatsApp Landline Sim,household,en,0,0,false

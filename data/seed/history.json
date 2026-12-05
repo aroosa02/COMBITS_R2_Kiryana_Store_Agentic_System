@@ -1,0 +1,32 @@
+[
+  {
+    "phone": "03005550192",
+    "days_ago": 3,
+    "payment": "credit",
+    "delivery_date": "same_day",
+    "lines": [
+      { "sku": "RICE-01", "quantity": 2, "unit": "kg" },
+      { "sku": "MILK-01", "quantity": 1, "unit": "pack" }
+    ]
+  },
+  {
+    "phone": "03005550192",
+    "days_ago": 10,
+    "payment": "credit",
+    "delivery_date": "same_day",
+    "lines": [
+      { "sku": "RICE-01", "quantity": 2, "unit": "kg" },
+      { "sku": "EGG-01", "quantity": 1, "unit": "dozen" }
+    ]
+  },
+  {
+    "phone": "03214440888",
+    "days_ago": 2,
+    "payment": "credit",
+    "delivery_date": "same_day",
+    "lines": [
+      { "sku": "SUG-01", "quantity": 50, "unit": "kg" },
+      { "sku": "MILK-02", "quantity": 24, "unit": "pack" }
+    ]
+  }
+]

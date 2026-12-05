@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Kiryana Dost">
+  <rect width="512" height="512" rx="112" fill="#FFF8EC"/>
+  <rect x="44" y="44" width="424" height="424" rx="92" fill="#F4A21E"/>
+  <path d="M138 228h236l-22 152c-3 20-20 34-40 34H200c-20 0-37-14-40-34l-22-152z" fill="#FFFDF8"/>
+  <path d="M188 228v-28c0-38 30-68 68-68s68 30 68 68v28" fill="none" stroke="#3B2A1A" stroke-width="26" stroke-linecap="round"/>
+  <circle cx="256" cy="316" r="36" fill="#E4F2E7"/>
+  <path d="M238 316l13 13 24-26" fill="none" stroke="#1D5B31" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
